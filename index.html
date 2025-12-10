@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Інтерактивний Лепбук: Архітектура Комп'ютера</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Nunito', sans-serif;
+            background-color: #fdf6e3; /* Warm neutral background */
+            color: #4a4a4a;
+        }
+        .lapbook-card {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .lapbook-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+        }
+        .flip-card {
+            background-color: transparent;
+            perspective: 1000px;
+            cursor: pointer;
+        }
+        .flip-card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            transition: transform 0.6s;
+            transform-style: preserve-3d;
+        }
+        .flip-card.flipped .flip-card-inner {
+            transform: rotateY(180deg);
+        }
+        .flip-card-front, .flip-card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            -webkit-backface-visibility: hidden;
+            backface-visibility: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            border-radius: 0.75rem;
+            padding: 1rem;
+        }
+        .flip-card-back {
+            transform: rotateY(180deg);
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8; 
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 350px;
+            }
+        }
+    </style>
+    <!-- Chosen Palette: Warm Education (Cream #fdf6e3, Soft Blue #e0f2fe, Muted Coral #fecaca, Sage Green #dcfce7) -->
+    <!-- Application Structure Plan: The app mimics a physical lapbook with a central dashboard layout. 
+         1. Header: Title and Topic.
+         2. Main Grid: Divided into logical zones representing parts of a computer (Input, Processing, Output, Storage).
+         3. Interaction: "Flip cards" for definitions, an interactive Chart.js graph for memory comparison, and a quiz module.
+         4. Rationale: This structure chunks information into digestible "pockets" just like a physical lapbook, making it easy for students to explore non-linearly. -->
+    <!-- Visualization & Content Choices:
+         - Computer Parts -> Goal: Organize & Inform -> Method: Flip Cards -> Interaction: Click to flip -> Justification: Mimics physical flashcards, engaging for learning terms.
+         - Memory Hierarchy -> Goal: Compare -> Method: Bar Chart (Chart.js) -> Interaction: Hover for speeds -> Justification: Visualizes the vast difference in speed/cost between storage types.
+         - Quiz -> Goal: Assess -> Method: Interactive Form -> Interaction: Immediate feedback -> Justification: Reinforces learning.
+         -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Navbar / Header -->
+    <header class="bg-white shadow-sm border-b-4 border-blue-200 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex justify-between items-center">
+            <div class="flex items-center space-x-3">
+                <span class="text-4xl">💻</span>
+                <div>
+                    <h1 class="text-2xl font-bold text-gray-800">Інформатика: 5-6 клас</h1>
+                    <p class="text-sm text-gray-500">Інтерактивний Лепбук "Будова Комп'ютера"</p>
+                </div>
+            </div>
+            <nav class="hidden md:flex space-x-4">
+                <button onclick="scrollToSection('intro')" class="px-3 py-2 rounded-md text-sm font-medium text-gray-700 hover:bg-blue-50 transition">Головна</button>
+                <button onclick="scrollToSection('architecture')" class="px-3 py-2 rounded-md text-sm font-medium text-gray-700 hover:bg-blue-50 transition">Пристрої</button>
+                <button onclick="scrollToSection('data-viz')" class="px-3 py-2 rounded-md text-sm font-medium text-gray-700 hover:bg-blue-50 transition">Порівняння</button>
+                <button onclick="scrollToSection('quiz')" class="px-3 py-2 rounded-md text-sm font-medium text-blue-600 bg-blue-50 hover:bg-blue-100 transition">Перевір себе</button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-12 w-full">
+
+        <!-- Intro Section -->
+        <section id="intro" class="text-center space-y-6 max-w-3xl mx-auto">
+            <div class="bg-yellow-50 border border-yellow-200 rounded-2xl p-6 shadow-sm transform -rotate-1">
+                <h2 class="text-3xl font-bold text-gray-800 mb-4">Вітаю в цифровій лабораторії!</h2>
+                <p class="text-lg text-gray-600 leading-relaxed">
+                    Цей інтерактивний лепбук допоможе тобі розібратися, з чого складається комп'ютер, як він працює та чим відрізняються різні види пам'яті. Гортай картки, досліджуй графіки та проходь тести!
+                </p>
+            </div>
+        </section>
+
+        <!-- Architecture Section (The "Lapbook" Body) -->
+        <section id="architecture" class="space-y-6">
+            <div class="flex items-center justify-between">
+                <h3 class="text-2xl font-bold text-gray-800 flex items-center gap-2">
+                    <span class="text-2xl">⚙️</span> Основні Складові
+                </h3>
+                <span class="text-sm bg-gray-100 px-3 py-1 rounded-full text-gray-600">Натисни на картку, щоб перевернути</span>
+            </div>
+            
+            <p class="text-gray-600 mb-4">
+                Комп'ютер — це система, що складається з апаратної частини (Hardware) та програмної (Software). Розглянемо апаратну частину за схемою фон Неймана.
+            </p>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <!-- Card 1: Input -->
+                <div class="h-64 flip-card" onclick="this.classList.toggle('flipped')">
+                    <div class="flip-card-inner">
+                        <div class="flip-card-front bg-green-100 border-2 border-green-200 shadow-md">
+                            <span class="text-5xl mb-4">⌨️</span>
+                            <h4 class="text-xl font-bold text-green-800">Пристрої введення</h4>
+                            <p class="text-sm text-green-600 mt-2">Input Devices</p>
+                        </div>
+                        <div class="flip-card-back bg-white border-2 border-green-200 shadow-xl text-left p-4">
+                            <h5 class="font-bold text-green-700 mb-2">Функція:</h5>
+                            <p class="text-sm mb-3">Передають інформацію від людини до комп'ютера.</p>
+                            <h5 class="font-bold text-green-700 mb-1">Приклади:</h5>
+                            <ul class="text-sm list-disc list-inside text-gray-600">
+                                <li>Клавіатура</li>
+                                <li>Миша</li>
+                                <li>Мікрофон</li>
+                                <li>Веб-камера</li>
+                                <li>Сканер</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 2: Processing -->
+                <div class="h-64 flip-card" onclick="this.classList.toggle('flipped')">
+                    <div class="flip-card-inner">
+                        <div class="flip-card-front bg-red-100 border-2 border-red-200 shadow-md">
+                            <span class="text-5xl mb-4">🧠</span>
+                            <h4 class="text-xl font-bold text-red-800">Процесор (CPU)</h4>
+                            <p class="text-sm text-red-600 mt-2">Central Processing Unit</p>
+                        </div>
+                        <div class="flip-card-back bg-white border-2 border-red-200 shadow-xl text-left p-4">
+                            <h5 class="font-bold text-red-700 mb-2">Функція:</h5>
+                            <p class="text-sm mb-3">"Мозок" комп'ютера. Обробляє дані та керує всіма пристроями.</p>
+                            <h5 class="font-bold text-red-700 mb-1">Характеристики:</h5>
+                            <ul class="text-sm list-disc list-inside text-gray-600">
+                                <li>Тактова частота (ГГц)</li>
+                                <li>Кількість ядер</li>
+                                <li>Кеш-пам'ять</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 3: Storage -->
+                <div class="h-64 flip-card" onclick="this.classList.toggle('flipped')">
+                    <div class="flip-card-inner">
+                        <div class="flip-card-front bg-yellow-100 border-2 border-yellow-200 shadow-md">
+                            <span class="text-5xl mb-4">💾</span>
+                            <h4 class="text-xl font-bold text-yellow-800">Пам'ять</h4>
+                            <p class="text-sm text-yellow-600 mt-2">Memory & Storage</p>
+                        </div>
+                        <div class="flip-card-back bg-white border-2 border-yellow-200 shadow-xl text-left p-4">
+                            <h5 class="font-bold text-yellow-700 mb-2">Види:</h5>
+                            <ul class="text-sm space-y-2">
+                                <li><strong class="text-gray-800">ОЗП (RAM):</strong> Швидка, тимчасова пам'ять для запущених програм.</li>
+                                <li><strong class="text-gray-800">ПЗП (HDD/SSD):</strong> Довготривале зберігання файлів.</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 4: Output -->
+                <div class="h-64 flip-card" onclick="this.classList.toggle('flipped')">
+                    <div class="flip-card-inner">
+                        <div class="flip-card-front bg-blue-100 border-2 border-blue-200 shadow-md">
+                            <span class="text-5xl mb-4">🖥️</span>
+                            <h4 class="text-xl font-bold text-blue-800">Пристрої виведення</h4>
+                            <p class="text-sm text-blue-600 mt-2">Output Devices</p>
+                        </div>
+                        <div class="flip-card-back bg-white border-2 border-blue-200 shadow-xl text-left p-4">
+                            <h5 class="font-bold text-blue-700 mb-2">Функція:</h5>
+                            <p class="text-sm mb-3">Передають оброблену інформацію від комп'ютера до людини.</p>
+                            <h5 class="font-bold text-blue-700 mb-1">Приклади:</h5>
+                            <ul class="text-sm list-disc list-inside text-gray-600">
+                                <li>Монітор</li>
+                                <li>Принтер</li>
+                                <li>Колонки / Навушники</li>
+                                <li>Проєктор</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Data Visualization Section -->
+        <section id="data-viz" class="bg-white rounded-2xl p-8 shadow-sm border border-gray-100">
+            <h3 class="text-2xl font-bold text-gray-800 mb-2 flex items-center gap-2">
+                <span class="text-2xl">📊</span> Ієрархія Пам'яті: Швидкість vs Об'єм
+            </h3>
+            <p class="text-gray-600 mb-6">
+                Ця діаграма показує компроміс: чим швидша пам'ять, тим вона дорожча і має менший об'єм. Порівняйте швидкість передачі даних різних типів носіїв.
+            </p>
+            
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <!-- Chart Container -->
+                <div class="lg:col-span-2 bg-gray-50 rounded-xl p-4 border border-gray-200">
+                     <div class="chart-container">
+                        <canvas id="memoryChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Controls/Explanation -->
+                <div class="flex flex-col justify-center space-y-4">
+                    <div class="p-4 bg-purple-50 rounded-lg border border-purple-100 cursor-pointer hover:bg-purple-100 transition" onclick="updateChart('speed')">
+                        <h4 class="font-bold text-purple-700">🚀 Швидкість (МБ/с)</h4>
+                        <p class="text-sm text-gray-600">Натисни, щоб побачити, як швидко процесор отримує дані.</p>
+                    </div>
+                    <div class="p-4 bg-orange-50 rounded-lg border border-orange-100 cursor-pointer hover:bg-orange-100 transition" onclick="updateChart('capacity')">
+                        <h4 class="font-bold text-orange-700">📦 Типовий Об'єм (ГБ)</h4>
+                        <p class="text-sm text-gray-600">Натисни, щоб порівняти, скільки інформації можна зберегти.</p>
+                    </div>
+                    <div class="text-sm text-gray-500 italic mt-4">
+                        * Дані є орієнтовними для сучасних домашніх ПК.
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Interactive Sorting Game/List -->
+        <section class="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200">
+                <h3 class="text-xl font-bold text-gray-800 mb-4">🔍 Знайди зайве</h3>
+                <p class="text-sm text-gray-600 mb-4">Натисни на пристрій, який <strong>НЕ належить</strong> до групи "Пристрої введення".</p>
+                
+                <div id="game-container" class="grid grid-cols-2 gap-3">
+                    <!-- JS will populate this -->
+                </div>
+                <p id="game-feedback" class="mt-4 font-bold text-center h-6"></p>
+            </div>
+
+            <!-- Fun Facts Note -->
+            <div class="bg-yellow-50 p-6 rounded-2xl shadow-sm border border-yellow-200 relative">
+                <div class="absolute -top-3 -right-3 text-4xl transform rotate-12">📌</div>
+                <h3 class="text-xl font-bold text-yellow-800 mb-3">Чи знаєш ти?</h3>
+                <ul class="space-y-2 text-yellow-900">
+                    <li class="flex items-start gap-2">
+                        <span>🔹</span>
+                        <span>Перша комп'ютерна миша була зроблена з дерева.</span>
+                    </li>
+                    <li class="flex items-start gap-2">
+                        <span>🔹</span>
+                        <span>Жорсткий диск (HDD) працює як програвач вінілових платівок, але дуже швидко.</span>
+                    </li>
+                    <li class="flex items-start gap-2">
+                        <span>🔹</span>
+                        <span>Процесор виконує мільярди операцій за одну секунду!</span>
+                    </li>
+                </ul>
+            </div>
+        </section>
+
+        <!-- Quiz Section -->
+        <section id="quiz" class="bg-blue-50 rounded-2xl p-8 shadow-inner border border-blue-100">
+            <div class="text-center max-w-2xl mx-auto">
+                <h3 class="text-2xl font-bold text-blue-900 mb-4">📝 Перевір свої знання</h3>
+                <p class="text-blue-700 mb-6">Дай відповідь на 3 прості питання, щоб отримати сертифікат "Юного Інформатика".</p>
+                
+                <div id="quiz-container" class="space-y-6 text-left bg-white p-6 rounded-xl shadow-sm">
+                    <!-- Question 1 -->
+                    <div class="quiz-question">
+                        <p class="font-bold text-gray-800 mb-2">1. Який пристрій вважається "мозком" комп'ютера?</p>
+                        <div class="space-y-2">
+                            <label class="flex items-center space-x-2 cursor-pointer">
+                                <input type="radio" name="q1" value="wrong" class="text-blue-600 focus:ring-blue-500">
+                                <span>Жорсткий диск</span>
+                            </label>
+                            <label class="flex items-center space-x-2 cursor-pointer">
+                                <input type="radio" name="q1" value="correct" class="text-blue-600 focus:ring-blue-500">
+                                <span>Процесор (CPU)</span>
+                            </label>
+                            <label class="flex items-center space-x-2 cursor-pointer">
+                                <input type="radio" name="q1" value="wrong" class="text-blue-600 focus:ring-blue-500">
+                                <span>Відеокарта</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Question 2 -->
+                    <div class="quiz-question border-t pt-4">
+                        <p class="font-bold text-gray-800 mb-2">2. Клавіатура — це пристрій...</p>
+                        <div class="space-y-2">
+                            <label class="flex items-center space-x-2 cursor-pointer">
+                                <input type="radio" name="q2" value="correct" class="text-blue-600 focus:ring-blue-500">
+                                <span>Введення</span>
+                            </label>
+                            <label class="flex items-center space-x-2 cursor-pointer">
+                                <input type="radio" name="q2" value="wrong" class="text-blue-600 focus:ring-blue-500">
+                                <span>Виведення</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Question 3 -->
+                    <div class="quiz-question border-t pt-4">
+                        <p class="font-bold text-gray-800 mb-2">3. Де зберігаються програми, коли комп'ютер вимкнено?</p>
+                        <div class="space-y-2">
+                            <label class="flex items-center space-x-2 cursor-pointer">
+                                <input type="radio" name="q3" value="wrong" class="text-blue-600 focus:ring-blue-500">
+                                <span>Оперативна пам'ять (RAM)</span>
+                            </label>
+                            <label class="flex items-center space-x-2 cursor-pointer">
+                                <input type="radio" name="q3" value="correct" class="text-blue-600 focus:ring-blue-500">
+                                <span>Накопичувач (HDD/SSD)</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <button onclick="checkQuiz()" class="w-full bg-blue-600 text-white font-bold py-2 px-4 rounded-lg hover:bg-blue-700 transition mt-4">Перевірити результат</button>
+                    
+                    <div id="quiz-result" class="hidden mt-4 p-4 rounded-lg text-center font-bold"></div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="bg-gray-800 text-gray-300 py-6 mt-8">
+        <div class="max-w-7xl mx-auto px-4 text-center">
+            <p class="text-sm">Створено як цифровий навчальний ресурс (Зразок Лепбука).</p>
+        </div>
+    </footer>
+
+    <script>
+        // --- Navigation Logic ---
+        function scrollToSection(id) {
+            const element = document.getElementById(id);
+            if (element) {
+                element.scrollIntoView({ behavior: 'smooth' });
+            }
+        }
+
+        // --- Data Visualization (Chart.js) ---
+        // Data sets for toggle
+        const chartData = {
+            speed: {
+                label: 'Швидкість читання (МБ/с)',
+                data: [60000, 35000, 3500, 150], // L1 Cache (approx scale), RAM, NVMe SSD, HDD
+                labels: ['Кеш CPU', 'ОЗП (RAM)', 'SSD Диск', 'Жорсткий диск (HDD)'],
+                color: 'rgba(147, 51, 234, 0.6)',
+                borderColor: 'rgba(147, 51, 234, 1)'
+            },
+            capacity: {
+                label: 'Типовий об\'єм (ГБ)',
+                data: [0.01, 16, 512, 2000], // 10MB cache, 16GB RAM, 512GB SSD, 2TB HDD
+                labels: ['Кеш CPU', 'ОЗП (RAM)', 'SSD Диск', 'Жорсткий диск (HDD)'],
+                color: 'rgba(249, 115, 22, 0.6)',
+                borderColor: 'rgba(249, 115, 22, 1)'
+            }
+        };
+
+        let myChart = null;
+
+        function initChart() {
+            const ctx = document.getElementById('memoryChart').getContext('2d');
+            
+            // Initial render with Speed data
+            const config = {
+                type: 'bar',
+                data: {
+                    labels: chartData.speed.labels,
+                    datasets: [{
+                        label: chartData.speed.label,
+                        data: chartData.speed.data,
+                        backgroundColor: chartData.speed.color,
+                        borderColor: chartData.speed.borderColor,
+                        borderWidth: 1,
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            type: 'logarithmic', // Log scale because L1 cache is super fast but small
+                            title: {
+                                display: true,
+                                text: 'Значення (Логарифмічна шкала)'
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.dataset.label || '';
+                                    if (label) {
+                                        label += ': ';
+                                    }
+                                    if (context.parsed.y !== null) {
+                                        label += context.parsed.y;
+                                    }
+                                    return label;
+                                }
+                            }
+                        }
+                    }
+                }
+            };
+            
+            myChart = new Chart(ctx, config);
+        }
+
+        function updateChart(type) {
+            if (!myChart) return;
+
+            const newData = chartData[type];
+            myChart.data.labels = newData.labels;
+            myChart.data.datasets[0].label = newData.label;
+            myChart.data.datasets[0].data = newData.data;
+            myChart.data.datasets[0].backgroundColor = newData.color;
+            myChart.data.datasets[0].borderColor = newData.borderColor;
+            
+            // Adjust scale title slightly based on context if needed, but Log scale works for both roughly
+            myChart.update();
+        }
+
+        // --- Mini Game Logic (Find the odd one out) ---
+        const gameItems = [
+            { name: "Миша 🖱️", type: "input", id: 1 },
+            { name: "Клавіатура ⌨️", type: "input", id: 2 },
+            { name: "Монітор 🖥️", type: "output", id: 3 }, // The target
+            { name: "Мікрофон 🎙️", type: "input", id: 4 }
+        ];
+
+        function initGame() {
+            const container = document.getElementById('game-container');
+            const feedback = document.getElementById('game-feedback');
+            
+            // Shuffle slightly (simple swap for demo)
+            // gameItems.sort(() => Math.random() - 0.5);
+
+            container.innerHTML = '';
+            gameItems.forEach(item => {
+                const btn = document.createElement('button');
+                btn.className = "p-3 bg-gray-50 border border-gray-200 rounded-lg hover:bg-gray-100 transition font-medium text-gray-700";
+                btn.textContent = item.name;
+                btn.onclick = () => {
+                    if (item.type === 'output') {
+                        btn.classList.remove('bg-gray-50', 'hover:bg-gray-100');
+                        btn.classList.add('bg-green-100', 'border-green-300', 'text-green-800');
+                        feedback.textContent = "✅ Правильно! Монітор — це пристрій виведення.";
+                        feedback.className = "mt-4 font-bold text-center h-6 text-green-600";
+                    } else {
+                        btn.classList.add('bg-red-50', 'border-red-200');
+                        setTimeout(() => btn.classList.remove('bg-red-50', 'border-red-200'), 500);
+                        feedback.textContent = "❌ Ні, це пристрій введення. Спробуй ще!";
+                        feedback.className = "mt-4 font-bold text-center h-6 text-red-500";
+                    }
+                };
+                container.appendChild(btn);
+            });
+        }
+
+        // --- Quiz Logic ---
+        function checkQuiz() {
+            let score = 0;
+            const answers = {
+                q1: 'correct',
+                q2: 'correct',
+                q3: 'correct'
+            };
+
+            // Reset styles
+            document.querySelectorAll('.quiz-question').forEach(div => {
+                div.classList.remove('bg-red-50', 'bg-green-50');
+            });
+
+            // Check Q1
+            const q1 = document.querySelector('input[name="q1"]:checked');
+            if (q1 && q1.value === answers.q1) score++;
+            
+            // Check Q2
+            const q2 = document.querySelector('input[name="q2"]:checked');
+            if (q2 && q2.value === answers.q2) score++;
+
+            // Check Q3
+            const q3 = document.querySelector('input[name="q3"]:checked');
+            if (q3 && q3.value === answers.q3) score++;
+
+            const resultDiv = document.getElementById('quiz-result');
+            resultDiv.classList.remove('hidden', 'bg-green-100', 'text-green-800', 'bg-yellow-100', 'text-yellow-800');
+            
+            if (score === 3) {
+                resultDiv.classList.add('bg-green-100', 'text-green-800');
+                resultDiv.innerHTML = `🎉 Чудово! 3/3 правильних відповідей. <br> Ти знаєш будову комп'ютера на відмінно!`;
+            } else {
+                resultDiv.classList.add('bg-yellow-100', 'text-yellow-800');
+                resultDiv.textContent = `Твій результат: ${score}/3. Спробуй перечитати картки і пройти тест знову!`;
+            }
+        }
+
+        // Initialize on load
+        window.onload = function() {
+            initChart();
+            initGame();
+        };
+
+    </script>
+</body>
+</html>
